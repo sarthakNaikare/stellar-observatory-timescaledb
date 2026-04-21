@@ -320,3 +320,6 @@ TimescaleDB and time-series database engineering skills.
 *Built with ❤️ using TimescaleDB*
 
 </div>
+## 🔧 Debugging & Lessons Learned
+
+During development, ingesting 100K NASA SDSS observations exposed a real performance bottleneck — unindexed range queries on the timestamp column were causing full table scans, pushing query times beyond 8 seconds. Running `EXPLAIN ANALYZE` revealed the planner was ignoring the hypertable chunks entirely. The fix was ensuring the time dimension column had the correct index and that queries included the partitioning key in the `WHERE` clause. After converting to a proper hypertable with `create_hypertable()` and rewriting the aggregation queries to use `time_bucket()`, query times dropped to under 200ms on the same dataset. Key lesson: TimescaleDB's chunk exclusion only works when the time column is explicitly in the predicate — without it, you get vanilla Postgres performance on a TimescaleDB table.
